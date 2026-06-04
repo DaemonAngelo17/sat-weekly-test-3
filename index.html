@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAT Weekly Advanced Practice Test</title>
+  <meta name="description" content="A hard-difficulty, 40-item SAT practice test with detailed reading passages, quantitative graphics, per-question pacing metrics, and interactive scratchpad and calculator tools.">
+  <meta name="color-scheme" content="light dark">
+  
+  <!-- Theme Persistence script to avoid Flash of Unstyled Content (FOUC) -->
+  <script>
+    {
+      const colorScheme = localStorage.getItem("color-scheme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", colorScheme);
+    }
+  </script>
+
+  <!-- KaTeX mathematical typesetting engine -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- --- Header Bar --- -->
+  <header>
+    <div class="header-left">
+      <h1 class="brand-title" id="main-title">SAT PREP</h1>
+      <span class="section-indicator" id="section-badge" style="display: none;">Reading & Writing</span>
+    </div>
+    
+    <div class="header-right">
+      <!-- Overall Timer & Question Timer -->
+      <div class="timer-container" id="timer-box" style="display: none;">
+        <button class="timer-toggle-btn" id="timer-toggle" title="Toggle count-up / count-down">
+          <!-- SVG Clock Icon -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </button>
+        <div class="timer-display">
+          <span id="overall-timer">00:00:00</span>
+          <span class="question-timer-label" id="question-timer">Q: 00:00</span>
+        </div>
+      </div>
+
+      <!-- Tools Triggers -->
+      <div class="tools-btn-group" id="tools-group" style="display: none;">
+        <button class="tools-drawer-trigger" id="calc-trigger-btn" title="Open Scientific Calculator">Calculator</button>
+        <button class="tools-drawer-trigger" id="scratch-trigger-btn" title="Open Draw Scratchpad" style="background: var(--secondary-accent); box-shadow: 0 4px 12px var(--secondary-glow);">Scratchpad</button>
+        <button class="tools-drawer-trigger" id="formula-trigger-btn" style="background: var(--text-muted); box-shadow: none;" title="Open Math Formula Sheet">Formulas</button>
+      </div>
+
+      <!-- Theme Switcher -->
+      <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle light and dark mode">
+        <!-- SVG Moon/Sun icon dynamically swapped in app.js -->
+        <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- --- PROGRESS BAR (Visible only during test) --- -->
+  <div class="progress-header" id="test-progress-bar-container" style="display: none;">
+    <div class="progress-bar" id="test-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="40"></div>
+  </div>
+
+  <!-- ==================== SCREEN 1: Setup/Introduction ==================== -->
+  <main id="setup-screen">
+    <div class="setup-card glass-panel">
+      <h2>SAT Weekly Practice Test</h2>
+      <p>Welcome to your weekly SAT practice session. This is an advanced, high-difficulty test designed to challenge and hone critical reasoning, mathematical logic, and pacing strategies.</p>
+      
+      <div class="setup-grid">
+        <div class="setup-info-box">
+          <h3>20 Reading & Writing Items</h3>
+          <p>Long academic passages focusing on Central Ideas, Textual Evidence, Quantitative Tables, and Inferences.</p>
+        </div>
+        <div class="setup-info-box">
+          <h3>20 Mathematics Items</h3>
+          <p>Rigorous problem solving covering equations, fractions, absolute values, slopes, inequalities, and functions.</p>
+        </div>
+      </div>
+
+      <div class="setup-config">
+        <label for="timer-mode">Choose Timing Preference</label>
+        <div class="config-options" id="timer-mode">
+          <button class="config-btn active" id="mode-count-up" data-mode="up">Count Up (Track Pace)</button>
+          <button class="config-btn" id="mode-count-down" data-mode="down">Count Down (60 min)</button>
+        </div>
+      </div>
+
+      <button class="start-btn" id="start-test-btn">Start Practice Test</button>
+    </div>
+  </main>
+
+  <!-- ==================== SCREEN 2: Test Workspace ==================== -->
+  <main id="test-screen">
+    <div class="workspace">
+      <!-- Left Split: Resource (Passage, Table, Graph) -->
+      <section class="pane left-pane" id="resource-pane" aria-label="Reference Materials">
+        <div class="resource-card glass-panel" id="resource-content">
+          <!-- Context injected here via JavaScript -->
+        </div>
+      </section>
+      
+      <!-- Right Split: Interactive Question & Options -->
+      <section class="pane right-pane" id="question-pane" aria-label="Question Workspace">
+        <div class="skill-banner" id="current-skill-badge">Central Ideas and Details</div>
+        <div class="question-number" id="current-question-num">Question 1 of 40</div>
+        
+        <div class="question-text" id="question-prompt">
+          <!-- Question prompt injected here -->
+        </div>
+
+        <div class="options-list" id="question-options">
+          <!-- Multiple choice options injected here -->
+        </div>
+      </section>
+    </div>
+
+    <!-- Navigation Footer -->
+    <footer>
+      <div class="footer-left">
+        <button class="flag-btn" id="flag-btn" title="Bookmark this question to review later">
+          <!-- SVG Flag Icon -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+            <line x1="4" y1="22" x2="4" y2="15"></line>
+          </svg>
+          <span>Flag Question</span>
+        </button>
+
+        <div class="navigator-dropdown-container">
+          <button class="nav-grid-btn" id="nav-dropdown-trigger">
+            <!-- SVG Grid Icon -->
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            <span>Question Navigator</span>
+          </button>
+          
+          <!-- Popover Question Grid -->
+          <div class="navigator-overlay glass-panel" id="navigator-overlay-menu">
+            <div class="navigator-header">
+              <h3>Question Index</h3>
+              <button class="widget-close-btn" id="navigator-close-btn">&times;</button>
+            </div>
+            <div class="navigator-body">
+              <div class="navigator-section-title">Reading & Writing</div>
+              <div class="navigator-grid" id="rw-grid-links">
+                <!-- Buttons injected dynamically -->
+              </div>
+              <div class="navigator-section-title">Mathematics</div>
+              <div class="navigator-grid" id="math-grid-links">
+                <!-- Buttons injected dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-right">
+        <button class="nav-btn" id="prev-btn" disabled>Previous</button>
+        <button class="nav-btn" id="next-btn">Next</button>
+        <button class="submit-btn" id="submit-test-btn" style="display: none;">Submit Test</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ==================== SCREEN 3: Results Dashboard ==================== -->
+  <main id="results-screen">
+    <div class="results-grid">
+      <!-- Left side: Score and quick overview -->
+      <section class="score-card glass-panel" aria-label="Overall Test Results">
+        <h2>Practice Completed</h2>
+        
+        <div class="score-display-ring" id="results-score-ring">
+          <div class="scaled-score" id="results-total-score">1240</div>
+          <div class="scaled-score-max">OUT OF 1600</div>
+        </div>
+
+        <div class="section-scores-breakdown">
+          <div class="section-score-box">
+            <h4>Reading & Writing</h4>
+            <div class="section-score-val" id="results-rw-score">620</div>
+          </div>
+          <div class="section-score-box" style="border-left: 1px solid var(--panel-border); padding-left: 20px;">
+            <h4>Mathematics</h4>
+            <div class="section-score-val" id="results-math-score">620</div>
+          </div>
+        </div>
+
+        <div class="results-stats-list">
+          <div class="stat-item">
+            <span class="stat-label">Total Time Taken</span>
+            <span class="stat-value" id="stat-total-time">42:15</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Correct Answers</span>
+            <span class="stat-value" id="stat-correct-count">29 / 40</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Accuracy Rate</span>
+            <span class="stat-value" id="stat-accuracy-rate">72.5%</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Average Pace (R&W)</span>
+            <span class="stat-value" id="stat-pace-rw">1:12 / Q</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Average Pace (Math)</span>
+            <span class="stat-value" id="stat-pace-math">1:45 / Q</span>
+          </div>
+        </div>
+
+        <button class="restart-test-btn" id="restart-test-btn">Take Test Again</button>
+      </section>
+
+      <!-- Right side: detailed graphs and reviews -->
+      <section class="analytics-panels" aria-label="Detailed Analytics">
+        
+        <!-- Graph 1: Skill accuracy breakdown -->
+        <div class="dashboard-card glass-panel">
+          <h3>
+            <!-- SVG Chart Icon -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--secondary-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20V10"></path>
+              <path d="M18 20V4"></path>
+              <path d="M6 20V14"></path>
+            </svg>
+            Accuracy by Skill Area
+          </h3>
+          <div class="skills-chart-container" id="skills-bar-chart">
+            <!-- Dynamic skill rows injected by app.js -->
+          </div>
+        </div>
+
+        <!-- Graph 2: Pacing (Time spent per question) -->
+        <div class="dashboard-card glass-panel">
+          <h3>
+            <!-- SVG Clock Icon -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Pacing Graph (Seconds Spent Per Question)
+          </h3>
+          <div class="pacing-svg-container">
+            <svg class="pacing-svg" id="pacing-svg-chart" viewBox="0 0 800 150">
+              <!-- SVG pacing graph rendered programmatically -->
+            </svg>
+          </div>
+        </div>
+
+        <!-- Section 3: Interactive Review List -->
+        <div class="dashboard-card glass-panel">
+          <h3>
+            <!-- SVG Book Icon -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5v-15z"></path>
+            </svg>
+            Question-by-Question Review
+          </h3>
+          
+          <div class="review-filters">
+            <button class="filter-btn active" data-filter="all" id="filter-all">All Questions (40)</button>
+            <button class="filter-btn" data-filter="correct" id="filter-correct">Correct (0)</button>
+            <button class="filter-btn" data-filter="incorrect" id="filter-incorrect">Incorrect (0)</button>
+            <button class="filter-btn" data-filter="flagged" id="filter-flagged">Flagged (0)</button>
+          </div>
+
+          <div class="review-list" id="results-review-list">
+            <!-- Review cards injected by app.js -->
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== FLOATING TOOL: Scientific Calculator ==================== -->
+  <div class="floating-widget glass-panel" id="calculator-widget">
+    <div class="widget-header" id="calculator-drag-header">
+      <div class="widget-title">
+        <!-- SVG Calc Icon -->
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+          <line x1="8" y1="6" x2="16" y2="6"></line>
+          <line x1="16" y1="14" x2="16" y2="18"></line>
+          <circle cx="8" cy="12" r="1"></circle>
+          <circle cx="12" cy="12" r="1"></circle>
+          <circle cx="16" cy="12" r="1"></circle>
+          <circle cx="8" cy="16" r="1"></circle>
+          <circle cx="12" cy="16" r="1"></circle>
+          <circle cx="8" cy="20" r="1"></circle>
+          <circle cx="12" cy="20" r="1"></circle>
+        </svg>
+        <span>Scientific Calculator</span>
+      </div>
+      <button class="widget-close-btn" id="calc-close-btn">&times;</button>
+    </div>
+    <div class="widget-body">
+      <div class="calc-display" id="calc-screen-display">0</div>
+      <div class="calc-grid">
+        <button class="calc-btn clear-btn" data-val="C">C</button>
+        <button class="calc-btn op-btn" data-val="DEL">DEL</button>
+        <button class="calc-btn op-btn" data-val="(">(</button>
+        <button class="calc-btn op-btn" data-val=")">)</button>
+        
+        <button class="calc-btn op-btn" data-val="sqrt">√</button>
+        <button class="calc-btn op-btn" data-val="^">xʸ</button>
+        <button class="calc-btn op-btn" data-val="pi">π</button>
+        <button class="calc-btn op-btn" data-val="/">/</button>
+        
+        <button class="calc-btn" data-val="7">7</button>
+        <button class="calc-btn" data-val="8">8</button>
+        <button class="calc-btn" data-val="9">9</button>
+        <button class="calc-btn op-btn" data-val="*">*</button>
+        
+        <button class="calc-btn" data-val="4">4</button>
+        <button class="calc-btn" data-val="5">5</button>
+        <button class="calc-btn" data-val="6">6</button>
+        <button class="calc-btn op-btn" data-val="-">-</button>
+        
+        <button class="calc-btn" data-val="1">1</button>
+        <button class="calc-btn" data-val="2">2</button>
+        <button class="calc-btn" data-val="3">3</button>
+        <button class="calc-btn op-btn" data-val="+">+</button>
+        
+        <button class="calc-btn" data-val="0">0</button>
+        <button class="calc-btn" data-val=".">.</button>
+        <button class="calc-btn equal-btn" data-val="=">=</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING TOOL: Scratchpad ==================== -->
+  <div class="floating-widget glass-panel" id="scratchpad-widget">
+    <div class="widget-header" id="scratchpad-drag-header">
+      <div class="widget-title">
+        <!-- SVG Pen Icon -->
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+        <span>Workings Scratchpad</span>
+      </div>
+      <button class="widget-close-btn" id="scratchpad-close-btn">&times;</button>
+    </div>
+    <div class="widget-body">
+      <div class="canvas-container">
+        <canvas class="scratchpad-canvas" id="scratch-canvas"></canvas>
+      </div>
+      <div class="canvas-controls">
+        <div class="brush-color-picker" id="brush-colors">
+          <button class="color-option color-black active" data-color="#000000" title="Black"></button>
+          <button class="color-option color-white" data-color="#ffffff" title="White (Eraser for dark mode)"></button>
+          <button class="color-option color-blue" data-color="#3b82f6" title="Blue"></button>
+          <button class="color-option color-red" data-color="#ef4444" title="Red"></button>
+          <button class="color-option color-green" data-color="#10b981" title="Green"></button>
+        </div>
+        <input type="range" class="brush-slider" id="brush-size" min="1" max="10" value="3" title="Brush Size">
+        <button class="canvas-action-btn" id="canvas-clear-btn">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING TOOL: Formula Sheet ==================== -->
+  <div class="floating-widget glass-panel" id="formula-widget">
+    <div class="widget-header" id="formula-drag-header">
+      <div class="widget-title">
+        <!-- SVG Info Icon -->
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        <span>SAT Math Reference Sheet</span>
+      </div>
+      <button class="widget-close-btn" id="formula-close-btn">&times;</button>
+    </div>
+    <div class="widget-body">
+      <div class="formula-scroll-container">
+        
+        <div class="formula-section">
+          <h4>Geometry - Area</h4>
+          <div class="formula-item">
+            <span class="formula-label">Circle</span>
+            <span class="formula-math">$A = \pi r^2$</span>
+          </div>
+          <div class="formula-item">
+            <span class="formula-label">Rectangle</span>
+            <span class="formula-math">$A = l w$</span>
+          </div>
+          <div class="formula-item">
+            <span class="formula-label">Triangle</span>
+            <span class="formula-math">$A = \frac{1}{2} b h$</span>
+          </div>
+        </div>
+
+        <div class="formula-section">
+          <h4>Geometry - Circumference & Volume</h4>
+          <div class="formula-item">
+            <span class="formula-label">Circle Circumference</span>
+            <span class="formula-math">$C = 2 \pi r$</span>
+          </div>
+          <div class="formula-item">
+            <span class="formula-label">Rectangular Prism Volume</span>
+            <span class="formula-math">$V = l w h$</span>
+          </div>
+          <div class="formula-item">
+            <span class="formula-label">Cylinder Volume</span>
+            <span class="formula-math">$V = \pi r^2 h$</span>
+          </div>
+          <div class="formula-item">
+            <span class="formula-label">Sphere Volume</span>
+            <span class="formula-math">$V = \frac{4}{3} \pi r^3$</span>
+          </div>
+          <div class="formula-item">
+            <span class="formula-label">Cone Volume</span>
+            <span class="formula-math">$V = \frac{1}{3} \pi r^2 h$</span>
+          </div>
+        </div>
+
+        <div class="formula-section">
+          <h4>Special Right Triangles</h4>
+          <div class="formula-item">
+            <span class="formula-label">30°-60°-90° ratios</span>
+            <span class="formula-math">$x : x\sqrt{3} : 2x$</span>
+          </div>
+          <div class="formula-item">
+            <span class="formula-label">45°-45°-90° ratios</span>
+            <span class="formula-math">$x : x : x\sqrt{2}$</span>
+          </div>
+        </div>
+
+        <div class="formula-section">
+          <h4>Algebra - Linear & Quadratic</h4>
+          <div class="formula-item">
+            <span class="formula-label">Slope between points</span>
+            <span class="formula-math">$m = \frac{y_2 - y_1}{x_2 - x_1}$</span>
+          </div>
+          <div class="formula-item">
+            <span class="formula-label">Slope-Intercept form</span>
+            <span class="formula-math">$y = m x + b$</span>
+          </div>
+          <div class="formula-item">
+            <span class="formula-label">Quadratic Formula</span>
+            <span class="formula-math">$x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Questions database, then App logic -->
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
