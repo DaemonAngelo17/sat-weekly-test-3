@@ -54,6 +54,13 @@
         <button class="tools-drawer-trigger" id="formula-trigger-btn" style="background: var(--text-muted); box-shadow: none;" title="Open Math Formula Sheet">Formulas</button>
       </div>
 
+      <!-- Font Size Controller (visible only during test) -->
+      <div class="font-size-container" id="font-size-control" style="display: none; align-items: center; gap: 8px; margin-right: 8px;">
+        <button class="theme-toggle-btn" id="font-dec-btn" aria-label="Decrease text size" title="Decrease text size" style="width: 32px; height: 32px; font-size: 0.85rem; font-weight: bold;">A-</button>
+        <span id="font-size-indicator" style="font-size: 0.85rem; font-weight: 600; min-width: 40px; text-align: center; color: var(--text-muted);">100%</span>
+        <button class="theme-toggle-btn" id="font-inc-btn" aria-label="Increase text size" title="Increase text size" style="width: 32px; height: 32px; font-size: 0.85rem; font-weight: bold;">A+</button>
+      </div>
+
       <!-- Theme Switcher -->
       <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle light and dark mode">
         <!-- SVG Moon/Sun icon dynamically swapped in app.js -->
@@ -219,6 +226,10 @@
             <span class="stat-label">Average Pace (Math)</span>
             <span class="stat-value" id="stat-pace-math">1:45 / Q</span>
           </div>
+          <div class="stat-item">
+            <span class="stat-label">Average Pace (Overall)</span>
+            <span class="stat-value" id="stat-pace-overall">1:28 / Q</span>
+          </div>
         </div>
 
         <button class="restart-test-btn" id="restart-test-btn">Take Test Again</button>
@@ -227,6 +238,45 @@
       <!-- Right side: detailed graphs and reviews -->
       <section class="analytics-panels" aria-label="Detailed Analytics">
         
+        <!-- Strengths & Weaknesses Card -->
+        <div class="dashboard-card glass-panel" id="analysis-card">
+          <h3>
+            <!-- SVG Bulb/Analysis Icon -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--warning-color-contrast)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              <circle cx="12" cy="12" r="5"></circle>
+            </svg>
+            Performance Insights: Strengths & Weaknesses
+          </h3>
+          <div class="insights-container">
+            <div class="insight-box strength">
+              <h4 style="color: var(--success-color-contrast); display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-weight: 600;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Key Strengths
+              </h4>
+              <ul id="strengths-list" style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 8px;">
+                <!-- Dynamically populated strengths -->
+              </ul>
+            </div>
+            <div class="insight-box weakness">
+              <h4 style="color: var(--danger-color); display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-weight: 600;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                Areas to Improve
+              </h4>
+              <ul id="weaknesses-list" style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 8px;">
+                <!-- Dynamically populated weaknesses -->
+              </ul>
+            </div>
+          </div>
+        </div>
+
         <!-- Graph 1: Skill accuracy breakdown -->
         <div class="dashboard-card glass-panel">
           <h3>

@@ -79,11 +79,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const statAccuracyRate = document.getElementById("stat-accuracy-rate");
   const statPaceRw = document.getElementById("stat-pace-rw");
   const statPaceMath = document.getElementById("stat-pace-math");
+  const statPaceOverall = document.getElementById("stat-pace-overall");
   const skillsBarChart = document.getElementById("skills-bar-chart");
   const pacingSvgChart = document.getElementById("pacing-svg-chart");
   const resultsReviewList = document.getElementById("results-review-list");
   const filterBtns = document.querySelectorAll(".review-filters .filter-btn");
   const restartTestBtn = document.getElementById("restart-test-btn");
+  
+  // Font Size elements
+  const fontSizeControl = document.getElementById("font-size-control");
+  const fontDecBtn = document.getElementById("font-dec-btn");
+  const fontIncBtn = document.getElementById("font-inc-btn");
+  const fontSizeIndicator = document.getElementById("font-size-indicator");
+  let textScale = 1.0;
+
+  // Insights list elements
+  const strengthsList = document.getElementById("strengths-list");
+  const weaknessesList = document.getElementById("weaknesses-list");
 
   // Floating Widgets
   const calcWidget = document.getElementById("calculator-widget");
@@ -147,6 +159,26 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Font Size Adjustment Event Listeners
+  fontDecBtn.addEventListener("click", () => {
+    if (textScale > 0.8) {
+      textScale = Math.round((textScale - 0.1) * 10) / 10;
+      updateFontScale();
+    }
+  });
+
+  fontIncBtn.addEventListener("click", () => {
+    if (textScale < 1.4) {
+      textScale = Math.round((textScale + 0.1) * 10) / 10;
+      updateFontScale();
+    }
+  });
+
+  function updateFontScale() {
+    document.documentElement.style.setProperty('--text-scale', textScale);
+    fontSizeIndicator.textContent = `${Math.round(textScale * 100)}%`;
+  }
+
   // Timer Configuration Listeners
   timerModeBtns.forEach(btn => {
     btn.addEventListener("click", () => {
@@ -180,6 +212,9 @@ document.addEventListener("DOMContentLoaded", () => {
     
     // Start timers
     startTimers();
+
+    // Show font size adjustments
+    fontSizeControl.style.display = "flex";
   });
 
   // --- TIMER FUNCTIONS ---
@@ -504,6 +539,9 @@ document.addEventListener("DOMContentLoaded", () => {
     toolsGroup.style.display = "none";
     testProgressBarContainer.style.display = "none";
     
+    // Hide active font size controller
+    fontSizeControl.style.display = "none";
+    
     // Hide active floating windows
     calcWidget.style.display = "none";
     scratchpadWidget.style.display = "none";
@@ -570,9 +608,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const totalMathTime = timeSpent.slice(20, 40).reduce((a, b) => a + b, 0);
     statPaceRw.textContent = `${formatQuestionTime(Math.round(totalRwTime / 20))} / Q`;
     statPaceMath.textContent = `${formatQuestionTime(Math.round(totalMathTime / 20))} / Q`;
+    statPaceOverall.textContent = `${formatQuestionTime(Math.round(totalTestTime / 40))} / Q`;
 
     // 3. Render Skill breakdown
-    renderSkillBreakdown(rwCorrect, mathCorrect);
+    const skillStats = renderSkillBreakdown(rwCorrect, mathCorrect);
+
+    // 3b. Render Performance Insights (Strengths & Weaknesses)
+    renderInsights(skillStats);
 
     // 4. Render Pacing graph (SVG)
     renderPacingGraph();
@@ -623,6 +665,8 @@ document.addEventListener("DOMContentLoaded", () => {
         row.querySelector(".skill-chart-bar-fill").style.width = `${percent}%`;
       }, 100);
     });
+
+    return skillStats;
   }
 
   function renderPacingGraph() {
@@ -814,6 +858,11 @@ document.addEventListener("DOMContentLoaded", () => {
       timeSpent.fill(0);
       totalSeconds = 0;
       questionSeconds = 0;
+      
+      // Reset font scale
+      textScale = 1.0;
+      updateFontScale();
+      fontSizeControl.style.display = "none";
       
       // Update displays
       testProgressBar.style.width = "0%";
@@ -1117,4 +1166,109 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Typeset formula sheet reference math equations on application load
   renderMath(formulaWidget);
+
+  // --- PERFORMANCE INSIGHTS (STRENGTHS & WEAKNESSES) ---
+  const skillFeedback = {
+    // Reading & Writing
+    "Central Ideas and Details": {
+      strength: "Excellent job identifying core themes and main arguments. You grasp primary focus areas without getting bogged down in complex details.",
+      weakness: "Work on identifying key arguments rather than supporting details. Try summarizing each paragraph in a single sentence before reading options."
+    },
+    "Textual Evidence": {
+      strength: "Strong ability to pair research claims with supporting textual quotes and evidence. You correctly identify valid text dependencies.",
+      weakness: "Before choosing an option, explicitly state the hypothesis being tested, then locate the specific line in the text that directly verifies it."
+    },
+    "Quantitative Evidence": {
+      strength: "Outstanding performance translating graphic charts and tables into valid textual summaries. Very precise reading of variables.",
+      weakness: "Double-check the axes, labels, legends, and units on all tables and charts. Many distractors rely on misinterpreting graphic ranges."
+    },
+    "Inferences": {
+      strength: "Superb logical reasoning. You deductively bridge contextual premises to their correct, unstated conclusions without over-speculating.",
+      weakness: "Keep inferences strictly grounded in the passage. Avoid picking options that sound reasonable but introduce external assumptions not in the text."
+    },
+    // Math
+    "PEMDAS": {
+      strength: "Strong mastery of operational hierarchy and nested expressions. Minimal arithmetic sign errors.",
+      weakness: "Write out nested expressions step-by-step. Rushing through order of operations often leads to minor calculation sign errors."
+    },
+    "Solving Fractions": {
+      strength: "Fluent in handling rational equations, cross-multiplications, and clearing variables in algebraic fractions.",
+      weakness: "Always check for extraneous solutions. Rational equations can yield mathematical answers that cause denominators to become zero."
+    },
+    "Solving equations": {
+      strength: "Efficient at solving systems of linear equations and factoring quadratics.",
+      weakness: "Remember that systems of equations with infinitely many solutions have identical slopes and y-intercepts (equivalent equations)."
+    },
+    "Pattern Recognition": {
+      strength: "Highly intuitive at decoding sequence behaviors, recursively defined functions, and table changes.",
+      weakness: "When analyzing recursive sequences, write out the first 5-6 terms systematically on scratchpad to find the underlying pattern."
+    },
+    "Inequalities": {
+      strength: "Clear comprehension of linear inequality boundaries and system solution coordinate shading.",
+      weakness: "Verify your inequality directions and shade bounds. Always plug in a test point (such as $(0,0)$) to confirm the correct region."
+    },
+    "Absolute Value": {
+      strength: "Excellent grasp of distance-based equations and counting integer boundaries with absolute limits.",
+      weakness: "Recall that absolute value equations $|x - a| = b$ must be split into two separate equations ($x - a = b$ and $x - a = -b$) to solve."
+    },
+    "Function Notation": {
+      strength: "Accurate evaluation of nested composite functions and function graph translation coordinate shifts.",
+      weakness: "For composite functions like $f(g(x))$, evaluate the inner function $g(x)$ first, then use that output as the input for $f$."
+    },
+    "Word Problems": {
+      strength: "Strong translation of textual narratives into math expressions, compound interests, and rate models.",
+      weakness: "Break word problems down by identifying the target variable, initial values, rates of change, and operational constraints."
+    },
+    "finding the slope using two points": {
+      strength: "Fluent with slope calculation formulas and geometric properties of perpendicular or parallel lines.",
+      weakness: "Watch coordinate signs when using $m = \\frac{y_2 - y_1}{x_2 - x_1}$. Perpendicular lines have negative reciprocal slopes ($m_1 \\cdot m_2 = -1$)."
+    }
+  };
+
+  const fallbackFeedback = {
+    strength: "Good understanding of the core concepts in this skill area. Continue practicing to maintain consistency.",
+    weakness: "Review the fundamentals and practice more questions of this type to build speed and accuracy."
+  };
+
+  function renderInsights(skillStats) {
+    const skillList = Object.keys(skillStats).map(skill => {
+      const stats = skillStats[skill];
+      const pct = stats.total > 0 ? (stats.correct / stats.total) * 100 : 0;
+      return { skill, pct, correct: stats.correct, total: stats.total };
+    });
+
+    // Sort descending by percentage
+    skillList.sort((a, b) => b.pct - a.pct);
+
+    const strengths = skillList.filter(s => s.pct >= 70);
+    const weaknesses = skillList.filter(s => s.pct < 70).sort((a, b) => a.pct - b.pct);
+
+    let strengthsHtml = "";
+    if (strengths.length === 0) {
+      // Show top 2 as relative strengths
+      const topSkills = skillList.slice(0, 2);
+      topSkills.forEach(s => {
+        const feedback = skillFeedback[s.skill] || fallbackFeedback;
+        strengthsHtml += `<li class="insight-item strength-bullet"><strong>${s.skill} (${Math.round(s.pct)}%):</strong> ${feedback.strength}</li>`;
+      });
+    } else {
+      strengths.slice(0, 3).forEach(s => {
+        const feedback = skillFeedback[s.skill] || fallbackFeedback;
+        strengthsHtml += `<li class="insight-item strength-bullet"><strong>${s.skill} (${Math.round(s.pct)}%):</strong> ${feedback.strength}</li>`;
+      });
+    }
+
+    let weaknessesHtml = "";
+    if (weaknesses.length === 0) {
+      weaknessesHtml += `<li class="insight-item strength-bullet" style="list-style: none; padding-left: 0;">🎉 <strong>Perfect Mastery!</strong> You scored 100% in all tested skills. Keep up the amazing work!</li>`;
+    } else {
+      weaknesses.slice(0, 3).forEach(s => {
+        const feedback = skillFeedback[s.skill] || fallbackFeedback;
+        weaknessesHtml += `<li class="insight-item weakness-bullet"><strong>${s.skill} (${Math.round(s.pct)}%):</strong> ${feedback.weakness}</li>`;
+      });
+    }
+
+    strengthsList.innerHTML = strengthsHtml;
+    weaknessesList.innerHTML = weaknessesHtml;
+  }
 });
