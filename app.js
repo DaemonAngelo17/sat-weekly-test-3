@@ -304,7 +304,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Render Left Pane (Resource)
     if (q.section === "rw") {
-      let passageHtml = `<div class="passage-text">${q.passage}</div>`;
+      let passageHtml = `<div class="passage-text">${escapeCurrency(q.passage)}</div>`;
       if (q.graph) {
         passageHtml += `<div class="passage-graph">${q.graph}</div>`;
       }
@@ -335,7 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Render Right Pane (Question and Options)
-    questionPrompt.innerHTML = formatMathText(q.question);
+    questionPrompt.innerHTML = formatMathText(escapeCurrency(q.question));
 
     // Options list
     questionOptionsContainer.innerHTML = "";
@@ -347,7 +347,7 @@ document.addEventListener("DOMContentLoaded", () => {
       optBtn.id = `q-${index}-opt-${oIdx}`;
       optBtn.innerHTML = `
         <span class="option-letter">${String.fromCharCode(65 + oIdx)}</span>
-        <span class="option-content">${formatMathText(opt.substring(3))}</span>
+        <span class="option-content">${formatMathText(escapeCurrency(opt.substring(3)))}</span>
       `;
       
       optBtn.addEventListener("click", () => {
@@ -407,6 +407,13 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("question-pane").scrollTop = 0;
   }
 
+  // Helper to escape currency signs so they aren't parsed as KaTeX math delimiters
+  function escapeCurrency(text) {
+    if (!text) return "";
+    // In passages/questions/options/explanations, replace escaped dollar signs (\$)
+    return text.replace(/\\\$/g, '<span class="katex-ignore">$</span>');
+  }
+
   // Math expressions KaTeX helper
   function renderMath(element) {
     if (window.renderMathInElement) {
@@ -416,6 +423,7 @@ document.addEventListener("DOMContentLoaded", () => {
           {left: "$", right: "$", display: false}
         ],
         ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "option", "svg"],
+        ignoredClasses: ["katex-ignore"],
         throwOnError: false
       });
     }
@@ -757,7 +765,7 @@ document.addEventListener("DOMContentLoaded", () => {
         passagePreview = `
           <div class="review-passage-pane">
             <h4 style="margin-bottom:8px; font-size:0.9rem;">Passage Context:</h4>
-            ${q.passage}
+            ${escapeCurrency(q.passage)}
             ${q.graph ? `<div style="margin-top:12px;">${q.graph}</div>` : ""}
           </div>
         `;
@@ -794,7 +802,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ${passagePreview}
           
           <div class="review-question-pane">
-            <div style="font-weight:600; margin-bottom:12px;">${formatMathText(q.question)}</div>
+            <div style="font-weight:600; margin-bottom:12px;">${formatMathText(escapeCurrency(q.question))}</div>
             
             <div class="review-answers-compare">
               <div>Your Answer: <strong style="color: ${isCorrect ? 'var(--success-color)' : 'var(--danger-color)'}">
@@ -807,7 +815,7 @@ document.addEventListener("DOMContentLoaded", () => {
             
             <div class="review-explanation">
               <strong>Explanation:</strong><br>
-              ${formatMathText(q.explanation)}
+              ${formatMathText(escapeCurrency(q.explanation))}
             </div>
           </div>
         </div>
