@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let questionSeconds = 0;
   let timerInterval = null;
   let timerMode = "up"; // "up" or "down"
-  const totalCountdownSeconds = 60 * 60; // 60 minutes for count down
+  let totalCountdownSeconds = 60 * 60; // 60 minutes for count down (will be set dynamically if counting down)
   let isTestActive = false;
 
   // Scratchpad Drawing State
@@ -201,6 +201,13 @@ document.addEventListener("DOMContentLoaded", () => {
     currentQuestionIndex = 0;
     
     // Set initial values
+    if (timerMode === "down") {
+      totalCountdownSeconds = getSecondsToNext50MinuteMark();
+      updateTargetDisplay();
+    } else {
+      const timerTarget = document.getElementById("timer-target");
+      if (timerTarget) timerTarget.style.display = "none";
+    }
     totalSeconds = timerMode === "down" ? totalCountdownSeconds : 0;
     questionSeconds = 0;
     
@@ -245,6 +252,41 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 1000);
   }
 
+  function getTarget50MinuteMarkDate() {
+    const now = new Date();
+    const target = new Date(now);
+    
+    target.setMinutes(50);
+    target.setSeconds(0);
+    target.setMilliseconds(0);
+    
+    if (target <= now) {
+      target.setHours(target.getHours() + 1);
+    }
+    return target;
+  }
+
+  function getSecondsToNext50MinuteMark() {
+    const target = getTarget50MinuteMarkDate();
+    const diffMs = target - new Date();
+    return Math.max(0, Math.ceil(diffMs / 1000));
+  }
+
+  function updateTargetDisplay() {
+    const targetTime = getTarget50MinuteMarkDate();
+    let hours = targetTime.getHours();
+    const minutes = targetTime.getMinutes().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    
+    const timerTarget = document.getElementById("timer-target");
+    if (timerTarget) {
+      timerTarget.textContent = `Target: ${hours}:${minutes} ${ampm}`;
+      timerTarget.style.display = "inline";
+    }
+  }
+
   function formatTime(secs) {
     const hours = Math.floor(secs / 3600);
     const minutes = Math.floor((secs % 3600) / 60);
@@ -270,10 +312,13 @@ document.addEventListener("DOMContentLoaded", () => {
       timerMode = "down";
       totalSeconds = totalCountdownSeconds - totalSeconds;
       if (totalSeconds < 0) totalSeconds = 0;
+      updateTargetDisplay();
     } else {
       timerMode = "up";
       totalSeconds = totalCountdownSeconds - totalSeconds;
       if (totalSeconds < 0) totalSeconds = 0;
+      const timerTarget = document.getElementById("timer-target");
+      if (timerTarget) timerTarget.style.display = "none";
     }
   });
 
