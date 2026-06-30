@@ -2,15 +2,14 @@
 document.addEventListener("DOMContentLoaded", () => {
   // --- STATE VARIABLES ---
   let currentQuestionIndex = 0;
-  const answers = Array(satQuestions.length).fill(null);
+  let activeQuestions = [...satQuestions];
+  const answers = Array(activeQuestions.length).fill(null);
   const flaggedQuestions = new Set();
-  const timeSpent = Array(satQuestions.length).fill(0); // seconds spent per question
+  const timeSpent = Array(activeQuestions.length).fill(0); // seconds spent per question
   
   let totalSeconds = 0;
   let questionSeconds = 0;
   let timerInterval = null;
-  let timerMode = "up"; // "up" or "down"
-  let totalCountdownSeconds = 60 * 60; // 60 minutes for count down (will be set dynamically if counting down)
   let isTestActive = false;
 
   // Scratchpad Drawing State
@@ -48,7 +47,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Setup Screen Elements
   const startTestBtn = document.getElementById("start-test-btn");
-  const timerModeBtns = document.querySelectorAll("#timer-mode .config-btn");
 
   // Test Workspace Elements
   const resourceContent = document.getElementById("resource-content");
@@ -179,14 +177,34 @@ document.addEventListener("DOMContentLoaded", () => {
     fontSizeIndicator.textContent = `${Math.round(textScale * 100)}%`;
   }
 
-  // Timer Configuration Listeners
-  timerModeBtns.forEach(btn => {
-    btn.addEventListener("click", () => {
-      timerModeBtns.forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      timerMode = btn.getAttribute("data-mode");
+  // Function to shuffle questions and options (Math and English mixed)
+  function shuffleOptions() {
+    // 1. Map satQuestions to shuffle their options
+    const mappedQuestions = satQuestions.map(q => {
+      // Pair each option with its original index
+      const optionsWithIndices = q.options.map((opt, idx) => ({ opt, idx }));
+      // Shuffle the options array using Fisher-Yates
+      for (let i = optionsWithIndices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [optionsWithIndices[i], optionsWithIndices[j]] = [optionsWithIndices[j], optionsWithIndices[i]];
+      }
+      // Find the new index of the correct answer
+      const newCorrectAnswer = optionsWithIndices.findIndex(item => item.idx === q.correctAnswer);
+      return {
+        ...q,
+        options: optionsWithIndices.map(item => item.opt),
+        correctAnswer: newCorrectAnswer
+      };
     });
-  });
+
+    // 2. Shuffle the order of the questions themselves (Fisher-Yates) to mix them
+    for (let i = mappedQuestions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [mappedQuestions[i], mappedQuestions[j]] = [mappedQuestions[j], mappedQuestions[i]];
+    }
+
+    activeQuestions = mappedQuestions;
+  }
 
   // Start Test Button Click
   startTestBtn.addEventListener("click", () => {
@@ -200,16 +218,11 @@ document.addEventListener("DOMContentLoaded", () => {
     isTestActive = true;
     currentQuestionIndex = 0;
     
-    // Set initial values
-    if (timerMode === "down") {
-      totalCountdownSeconds = getSecondsToNext50MinuteMark();
-      updateTargetDisplay();
-    } else {
-      const timerTarget = document.getElementById("timer-target");
-      if (timerTarget) timerTarget.style.display = "none";
-    }
-    totalSeconds = timerMode === "down" ? totalCountdownSeconds : 0;
+    totalSeconds = 0;
     questionSeconds = 0;
+    
+    // Shuffle options when starting test
+    shuffleOptions();
     
     // Build Question navigator index elements
     buildNavigatorGrid();
@@ -228,19 +241,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function startTimers() {
     if (timerInterval) clearInterval(timerInterval);
     timerInterval = setInterval(() => {
-      // Total test time
-      if (timerMode === "up") {
-        totalSeconds++;
-      } else {
-        totalSeconds--;
-        if (totalSeconds <= 0) {
-          totalSeconds = 0;
-          clearInterval(timerInterval);
-          alert("Time's up! Your test is being automatically submitted.");
-          submitTest();
-          return;
-        }
-      }
+      // Total test time (always count up)
+      totalSeconds++;
 
       // Time spent on the current question
       questionSeconds++;
@@ -250,41 +252,6 @@ document.addEventListener("DOMContentLoaded", () => {
       overallTimerDisplay.textContent = formatTime(totalSeconds);
       questionTimerDisplay.textContent = `Q: ${formatQuestionTime(questionSeconds)}`;
     }, 1000);
-  }
-
-  function getTarget50MinuteMarkDate() {
-    const now = new Date();
-    const target = new Date(now);
-    
-    target.setMinutes(50);
-    target.setSeconds(0);
-    target.setMilliseconds(0);
-    
-    if (target <= now) {
-      target.setHours(target.getHours() + 1);
-    }
-    return target;
-  }
-
-  function getSecondsToNext50MinuteMark() {
-    const target = getTarget50MinuteMarkDate();
-    const diffMs = target - new Date();
-    return Math.max(0, Math.ceil(diffMs / 1000));
-  }
-
-  function updateTargetDisplay() {
-    const targetTime = getTarget50MinuteMarkDate();
-    let hours = targetTime.getHours();
-    const minutes = targetTime.getMinutes().toString().padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12;
-    hours = hours ? hours : 12;
-    
-    const timerTarget = document.getElementById("timer-target");
-    if (timerTarget) {
-      timerTarget.textContent = `Target: ${hours}:${minutes} ${ampm}`;
-      timerTarget.style.display = "inline";
-    }
   }
 
   function formatTime(secs) {
@@ -305,34 +272,17 @@ document.addEventListener("DOMContentLoaded", () => {
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   }
 
-  // Toggle Timer Format at Runtime (Count-up / Count-down toggle)
-  document.getElementById("timer-toggle").addEventListener("click", () => {
-    if (!isTestActive) return;
-    if (timerMode === "up") {
-      timerMode = "down";
-      totalSeconds = totalCountdownSeconds - totalSeconds;
-      if (totalSeconds < 0) totalSeconds = 0;
-      updateTargetDisplay();
-    } else {
-      timerMode = "up";
-      totalSeconds = totalCountdownSeconds - totalSeconds;
-      if (totalSeconds < 0) totalSeconds = 0;
-      const timerTarget = document.getElementById("timer-target");
-      if (timerTarget) timerTarget.style.display = "none";
-    }
-  });
-
   // --- QUESTION NAVIGATION & RENDERING ---
   function loadQuestion(index) {
     // Save pacing state
     currentQuestionIndex = index;
     questionSeconds = 0; // reset current question timer display reference (total keeps running in database)
     
-    const q = satQuestions[index];
+    const q = activeQuestions[index];
     
     // Update skill header and question numbers
     currentSkillBadge.textContent = q.skill;
-    currentQuestionNum.textContent = `Question ${index + 1} of ${satQuestions.length}`;
+    currentQuestionNum.textContent = `Question ${index + 1} of ${activeQuestions.length}`;
     
     // Change section indicator
     if (q.section === "rw") {
@@ -392,7 +342,7 @@ document.addEventListener("DOMContentLoaded", () => {
       optBtn.id = `q-${index}-opt-${oIdx}`;
       optBtn.innerHTML = `
         <span class="option-letter">${String.fromCharCode(65 + oIdx)}</span>
-        <span class="option-content">${formatMathText(escapeCurrency(opt.substring(3)))}</span>
+        <span class="option-content">${formatMathText(escapeCurrency(opt))}</span>
       `;
       
       optBtn.addEventListener("click", () => {
@@ -430,7 +380,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Update Bottom Navigation Buttons
     prevBtn.disabled = index === 0;
     
-    if (index === satQuestions.length - 1) {
+    if (index === activeQuestions.length - 1) {
       nextBtn.style.display = "none";
       submitTestBtn.style.display = "inline-block";
     } else {
@@ -487,7 +437,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   nextBtn.addEventListener("click", () => {
-    if (currentQuestionIndex < satQuestions.length - 1) {
+    if (currentQuestionIndex < activeQuestions.length - 1) {
       loadQuestion(currentQuestionIndex + 1);
     }
   });
@@ -511,7 +461,7 @@ document.addEventListener("DOMContentLoaded", () => {
     rwGridLinks.innerHTML = "";
     mathGridLinks.innerHTML = "";
     
-    satQuestions.forEach((q, idx) => {
+    activeQuestions.forEach((q, idx) => {
       const btn = document.createElement("button");
       btn.className = "grid-item-btn";
       btn.id = `nav-item-${idx}`;
@@ -553,7 +503,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateProgressBar() {
     const answeredCount = answers.filter(a => a !== null).length;
-    const percent = (answeredCount / satQuestions.length) * 100;
+    const percent = (answeredCount / activeQuestions.length) * 100;
     testProgressBar.style.width = `${percent}%`;
     testProgressBar.setAttribute("aria-valuenow", answeredCount);
   }
@@ -612,7 +562,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let rwCorrect = 0;
     let mathCorrect = 0;
     
-    satQuestions.forEach((q, idx) => {
+    activeQuestions.forEach((q, idx) => {
       const studentAns = answers[idx];
       if (studentAns === q.correctAnswer) {
         if (q.section === "rw") rwCorrect++;
@@ -621,21 +571,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // 2. Map raw score to scaled score (200-800 per section)
-    // Formula for scaled: 200 + (correct / 20) * 600
-    // Real SAT has a curving logic. Let's make it a realistic curve
-    const scaleSectionScore = (correct) => {
-      if (correct === 0) return 200;
-      if (correct === 20) return 800;
-      // Truncated custom curve mapping
-      const baseMap = [
-        200, 220, 240, 270, 300, 330, 360, 390, 420, 450, 
-        480, 510, 540, 570, 600, 630, 670, 710, 740, 770, 800
+    const scaleRwScore = (correct) => {
+      const rwMap = [
+        200, 230, 260, 290, 320, 350, 380, 410, 440, 470, 500, 530, 560, 590, 620, 650, 680, 710, 740, 770, 800
       ];
-      return baseMap[correct];
+      return rwMap[correct];
     };
 
-    const rwScaled = scaleSectionScore(rwCorrect);
-    const mathScaled = scaleSectionScore(mathCorrect);
+    const scaleMathScore = (correct) => {
+      const mathMap = [
+        200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 520, 540, 560, 580, 600, 620, 640, 660, 680, 700, 720, 740, 760, 780, 800
+      ];
+      return mathMap[correct];
+    };
+
+    const rwScaled = scaleRwScore(rwCorrect);
+    const mathScaled = scaleMathScore(mathCorrect);
     const totalScaled = rwScaled + mathScaled;
 
     // Display scores
@@ -644,7 +595,7 @@ document.addEventListener("DOMContentLoaded", () => {
     resultsMathScore.textContent = mathScaled;
 
     // Update conic gradient on the score circle
-    const percentCorrect = ((rwCorrect + mathCorrect) / satQuestions.length) * 100;
+    const percentCorrect = ((rwCorrect + mathCorrect) / activeQuestions.length) * 100;
     document.getElementById("results-score-ring").style.background = `
       radial-gradient(circle, var(--panel-bg) 65%, transparent 70%), 
       conic-gradient(var(--primary-accent) 0%, var(--secondary-accent) ${percentCorrect}%, var(--grid-color) ${percentCorrect}%)
@@ -653,18 +604,35 @@ document.addEventListener("DOMContentLoaded", () => {
     // Overview Stats
     const totalTestTime = timeSpent.reduce((a, b) => a + b, 0);
     statTotalTime.textContent = formatTime(totalTestTime);
-    statCorrectCount.textContent = `${rwCorrect + mathCorrect} / ${satQuestions.length}`;
+    statCorrectCount.textContent = `${rwCorrect + mathCorrect} / ${activeQuestions.length}`;
     statAccuracyRate.textContent = `${percentCorrect.toFixed(1)}%`;
     
-    // Average paces
-    const totalRwTime = timeSpent.slice(0, 20).reduce((a, b) => a + b, 0);
-    const totalMathTime = timeSpent.slice(20, 40).reduce((a, b) => a + b, 0);
-    statPaceRw.textContent = `${formatQuestionTime(Math.round(totalRwTime / 20))} / Q`;
-    statPaceMath.textContent = `${formatQuestionTime(Math.round(totalMathTime / 20))} / Q`;
-    statPaceOverall.textContent = `${formatQuestionTime(Math.round(totalTestTime / 40))} / Q`;
+    // Section specific average pace (dynamically summed because questions are mixed)
+    let totalRwTime = 0;
+    let totalMathTime = 0;
+    let countRw = 0;
+    let countMath = 0;
+
+    activeQuestions.forEach((q, idx) => {
+      if (q.section === "rw") {
+        totalRwTime += timeSpent[idx];
+        countRw++;
+      } else {
+        totalMathTime += timeSpent[idx];
+        countMath++;
+      }
+    });
+
+    const countTotal = activeQuestions.length || 1;
+    const rwDenom = countRw || 1;
+    const mathDenom = countMath || 1;
+
+    statPaceRw.textContent = `${formatQuestionTime(Math.round(totalRwTime / rwDenom))} / Q`;
+    statPaceMath.textContent = `${formatQuestionTime(Math.round(totalMathTime / mathDenom))} / Q`;
+    statPaceOverall.textContent = `${formatQuestionTime(Math.round(totalTestTime / countTotal))} / Q`;
 
     // 3. Render Skill breakdown
-    const skillStats = renderSkillBreakdown(rwCorrect, mathCorrect);
+    const skillStats = renderSkillBreakdown();
 
     // 3b. Render Performance Insights (Strengths & Weaknesses)
     renderInsights(skillStats);
@@ -681,15 +649,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const skillStats = {};
     
     // Initializer
-    satQuestions.forEach(q => {
+    activeQuestions.forEach(q => {
       if (!skillStats[q.skill]) {
         skillStats[q.skill] = { correct: 0, total: 0 };
       }
+      activeQuestions.forEach((q, idx) => {
+        // Just tally total questions
+      });
+      // We will count properly below
+    });
+    
+    // Reset and recount properly
+    activeQuestions.forEach(q => {
+      skillStats[q.skill] = { correct: 0, total: 0 };
+    });
+    activeQuestions.forEach(q => {
       skillStats[q.skill].total++;
     });
 
     // Score tally
-    satQuestions.forEach((q, idx) => {
+    activeQuestions.forEach((q, idx) => {
       const studentAns = answers[idx];
       if (studentAns === q.correctAnswer) {
         skillStats[q.skill].correct++;
@@ -763,7 +742,7 @@ document.addEventListener("DOMContentLoaded", () => {
         colorClass = "var(--danger-color)"; // extremely slow (red)
       } else if (secs > 90) {
         colorClass = "var(--warning-color)"; // slower than average (amber)
-      } else if (idx < 20) {
+      } else if (activeQuestions[idx].section === "rw") {
         colorClass = "var(--secondary-accent)"; // R&W questions color
       }
       
@@ -785,7 +764,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let correctCount = 0;
     let incorrectCount = 0;
     
-    satQuestions.forEach((q, idx) => {
+    activeQuestions.forEach((q, idx) => {
       const isCorrect = answers[idx] === q.correctAnswer;
       if (isCorrect) correctCount++;
       else incorrectCount++;
@@ -795,7 +774,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("filter-incorrect").textContent = `Incorrect (${incorrectCount})`;
     document.getElementById("filter-flagged").textContent = `Flagged (${flaggedQuestions.size})`;
 
-    satQuestions.forEach((q, idx) => {
+    activeQuestions.forEach((q, idx) => {
       const isCorrect = answers[idx] === q.correctAnswer;
       const studentAns = answers[idx];
       const isFlagged = flaggedQuestions.has(idx);
@@ -917,6 +896,9 @@ document.addEventListener("DOMContentLoaded", () => {
       updateFontScale();
       fontSizeControl.style.display = "none";
       
+      // Reshuffle options for next attempt
+      shuffleOptions();
+      
       // Update displays
       testProgressBar.style.width = "0%";
     }
@@ -951,6 +933,9 @@ document.addEventListener("DOMContentLoaded", () => {
         } else if (widget.id === "scratchpad-widget") {
           widget.style.top = "150px";
           widget.style.left = `${window.innerWidth - 460}px`;
+        } else if (widget.id === "formula-widget") {
+          widget.style.top = "200px";
+          widget.style.left = `${window.innerWidth - 580}px`;
         } else {
           widget.style.top = "200px";
           widget.style.left = `${window.innerWidth - 380}px`;
@@ -1223,58 +1208,142 @@ document.addEventListener("DOMContentLoaded", () => {
   // --- PERFORMANCE INSIGHTS (STRENGTHS & WEAKNESSES) ---
   const skillFeedback = {
     // Reading & Writing
-    "Central Ideas and Details": {
-      strength: "Excellent job identifying core themes and main arguments. You grasp primary focus areas without getting bogged down in complex details.",
-      weakness: "Work on identifying key arguments rather than supporting details. Try summarizing each paragraph in a single sentence before reading options."
+    "Verb Agreement (Number and Tense)": {
+      strength: "Excellent job ensuring verbs agree with their subjects in number and tense, even in complex clauses.",
+      weakness: "Focus on identifying the true subject in sentences with distracting prepositional phrases or parenthetical information."
     },
-    "Textual Evidence": {
-      strength: "Strong ability to pair research claims with supporting textual quotes and evidence. You correctly identify valid text dependencies.",
-      weakness: "Before choosing an option, explicitly state the hypothesis being tested, then locate the specific line in the text that directly verifies it."
+    "Complete Sentences vs. Fragments": {
+      strength: "Strong ability to distinguish complete sentences from fragments and run-on sentences.",
+      weakness: "Practice identifying independent clauses and ensure subordinate clauses are not left standing as fragments."
     },
-    "Quantitative Evidence": {
-      strength: "Outstanding performance translating graphic charts and tables into valid textual summaries. Very precise reading of variables.",
-      weakness: "Double-check the axes, labels, legends, and units on all tables and charts. Many distractors rely on misinterpreting graphic ranges."
+    "Commas": {
+      strength: "Precise usage of commas to separate items in lists, introductory clauses, and non-essential modifiers.",
+      weakness: "Be careful not to use commas to join two independent clauses without a coordinating conjunction (comma splices)."
     },
-    "Inferences": {
-      strength: "Superb logical reasoning. You deductively bridge contextual premises to their correct, unstated conclusions without over-speculating.",
-      weakness: "Keep inferences strictly grounded in the passage. Avoid picking options that sound reasonable but introduce external assumptions not in the text."
+    "Semicolons": {
+      strength: "Mastery of semicolon rules to connect independent clauses without coordinating conjunctions.",
+      weakness: "Remember that a semicolon must separate two independent clauses, both of which can stand alone as sentences."
+    },
+    "Colons": {
+      strength: "Correct application of colons to introduce lists, quotes, or explanatory expansions.",
+      weakness: "Ensure the clause preceding a colon is fully independent and could stand as a complete sentence."
+    },
+    "Dashes": {
+      strength: "Superb use of single and double dashes for parenthetical remarks or dramatic emphasis.",
+      weakness: "Ensure parenthetical dashes are used in matching pairs unless introducing a single final clause."
+    },
+    "Apostrophes": {
+      strength: "Flawless distinction between singular/plural possessives and standard contractions.",
+      weakness: "Pay close attention to possessive pronouns (e.g., 'its') vs. contractions (e.g., 'it's') to avoid common traps."
+    },
+    "Parentheses": {
+      strength: "Properly set off supplementary or non-essential details using parentheses without disrupting sentence flow.",
+      weakness: "Make sure that the sentence remains grammatically complete and correct even if the parenthesized text is removed."
+    },
+    "Question Marks": {
+      strength: "Clear distinction between direct questions that require question marks and indirect assertions.",
+      weakness: "Avoid placing question marks at the end of indirect questions (e.g., 'He asked if they would arrive')."
+    },
+    "Modifier Placement": {
+      strength: "Strong eye for placing modifiers adjacent to the nouns they modify, avoiding dangling or misplaced modifiers.",
+      weakness: "Ensure introductory descriptive phrases are immediately followed by the subject doing the action."
+    },
+    "Transitions": {
+      strength: "Excellent logical flow when choosing transitions that link ideas contrastively, causally, or sequentially.",
+      weakness: "Analyze the exact logical relationship between adjacent sentences before selecting a transition."
     },
     // Math
-    "PEMDAS": {
-      strength: "Strong mastery of operational hierarchy and nested expressions. Minimal arithmetic sign errors.",
-      weakness: "Write out nested expressions step-by-step. Rushing through order of operations often leads to minor calculation sign errors."
+    "Probability": {
+      strength: "Precise calculation of simple and compound probabilities from given scenarios.",
+      weakness: "Ensure you distinguish between general probability and conditional probability when subsets of data are specified."
     },
-    "Solving Fractions": {
-      strength: "Fluent in handling rational equations, cross-multiplications, and clearing variables in algebraic fractions.",
-      weakness: "Always check for extraneous solutions. Rational equations can yield mathematical answers that cause denominators to become zero."
+    "Graph Interpretation": {
+      strength: "Accurate extraction of values, slopes, and trends from line graphs and standard plots.",
+      weakness: "Always check axis labels and grid scaling increments to avoid reading incorrect values."
     },
-    "Solving equations": {
-      strength: "Efficient at solving systems of linear equations and factoring quadratics.",
-      weakness: "Remember that systems of equations with infinitely many solutions have identical slopes and y-intercepts (equivalent equations)."
+    "Scatterplots": {
+      strength: "Strong understanding of lines of best fit, correlations, and interpolating data points.",
+      weakness: "Remember that the line of best fit represents an average model, not necessarily passing through individual raw data points."
     },
-    "Pattern Recognition": {
-      strength: "Highly intuitive at decoding sequence behaviors, recursively defined functions, and table changes.",
-      weakness: "When analyzing recursive sequences, write out the first 5-6 terms systematically on scratchpad to find the underlying pattern."
+    "Histograms": {
+      strength: "Clear interpretation of frequency distributions and bin ranges in histograms.",
+      weakness: "Do not confuse the frequency of items in a bin with the value of the category itself."
     },
-    "Inequalities": {
-      strength: "Clear comprehension of linear inequality boundaries and system solution coordinate shading.",
-      weakness: "Verify your inequality directions and shade bounds. Always plug in a test point (such as $(0,0)$) to confirm the correct region."
+    "Tables": {
+      strength: "Outstanding ability to read two-way tables and calculate joint and conditional frequencies.",
+      weakness: "Verify whether the question asks for a proportion relative to the entire table or a specific row/column total."
     },
-    "Absolute Value": {
-      strength: "Excellent grasp of distance-based equations and counting integer boundaries with absolute limits.",
-      weakness: "Recall that absolute value equations $|x - a| = b$ must be split into two separate equations ($x - a = b$ and $x - a = -b$) to solve."
+    "Box Plots": {
+      strength: "Excellent grasp of box plot boundaries, including range, interquartile range (IQR), and medians.",
+      weakness: "Recall that each section of a box plot (whisker, half of box) represents exactly 25% of the data points."
     },
-    "Function Notation": {
-      strength: "Accurate evaluation of nested composite functions and function graph translation coordinate shifts.",
-      weakness: "For composite functions like $f(g(x))$, evaluate the inner function $g(x)$ first, then use that output as the input for $f$."
+    "Linear and Exponential Growth": {
+      strength: "Strong capability to differentiate between constant additive change and constant multiplicative percent change.",
+      weakness: "Watch for phrases indicating a fixed increase (linear) versus a percentage increase/decrease (exponential)."
     },
-    "Word Problems": {
-      strength: "Strong translation of textual narratives into math expressions, compound interests, and rate models.",
-      weakness: "Break word problems down by identifying the target variable, initial values, rates of change, and operational constraints."
+    "Interpreting Constants and Functions": {
+      strength: "Mastery of identifying the practical meaning of constants, coefficients, and variables in word models.",
+      weakness: "Determine whether a constant represents an initial value, a starting fee, or a base rate in the model context."
     },
-    "finding the slope using two points": {
-      strength: "Fluent with slope calculation formulas and geometric properties of perpendicular or parallel lines.",
-      weakness: "Watch coordinate signs when using $m = \\frac{y_2 - y_1}{x_2 - x_1}$. Perpendicular lines have negative reciprocal slopes ($m_1 \\cdot m_2 = -1$)."
+    "Rectangle Area": {
+      strength: "Quick and accurate calculation of rectangular and square areas, including overlapping figures.",
+      weakness: "Always check if dimensions need to be converted to consistent units before performing area calculation."
+    },
+    "Triangle Area": {
+      strength: "Fluent in solving triangle areas using standard formulas and trigonometric relationships.",
+      weakness: "Remember the formula A = 0.5 * a * b * sin(C) when base and height are not directly provided."
+    },
+    "Perimeter of Polygons": {
+      strength: "Excellent at calculating total boundary lengths of regular, irregular, and composite shapes.",
+      weakness: "Be careful to find and add all missing side lengths along the outer boundary of composite polygons."
+    },
+    "Parallelogram Area": {
+      strength: "Precise calculation of parallelogram areas using corresponding bases and vertical heights.",
+      weakness: "Ensure you use the perpendicular height rather than the slanted side length in the area formula."
+    },
+    "Trapezoid Area": {
+      strength: "Fluent with the trapezoid area formula and calculating bases or heights from area values.",
+      weakness: "Remember the area is the average of the two parallel bases multiplied by the perpendicular height."
+    },
+    "Surface Area": {
+      strength: "Superb visualization of 3D solids and summing individual face areas for total surface area.",
+      weakness: "Make sure to include all faces (e.g., bases and lateral surfaces) when calculating total surface area."
+    },
+    "Volume of a Box": {
+      strength: "Excellent calculation of rectangular prism volumes and capacity variables.",
+      weakness: "Verify all dimensions (length, width, height) are in identical units before computing volume."
+    },
+    "Volume of a Cylinder": {
+      strength: "Correct application of cylinder volume formulas for direct and proportional changes.",
+      weakness: "Remember that scaling the radius of a cylinder has a quadratic effect on its volume (V = pi * r^2 * h)."
+    },
+    "Volume of a Sphere": {
+      strength: "Accurate computation of spherical volumes and solving for radius from given volumes.",
+      weakness: "Be careful with fraction calculations when using the 4/3 * pi * r^3 formula."
+    },
+    "Volume of a Cone": {
+      strength: "Clear comprehension of cone volume formulas and height-to-radius relationships.",
+      weakness: "Keep in mind that a cone's volume is exactly one-third of a cylinder with matching base and height."
+    },
+    "Volume of a Pyramid": {
+      strength: "Consistent accuracy calculating volumes of square-based and triangular-based pyramids.",
+      weakness: "Ensure you calculate the correct base area before multiplying by height and dividing by three."
+    },
+    "Supplementary Angles": {
+      strength: "Fluent in linear pairs and solving for unknown angles that sum to 180 degrees.",
+      weakness: "Double-check arithmetic when setting up angle sum equations that equal 180."
+    },
+    "Vertical Angles": {
+      strength: "Instinctive recognition of equal opposing angles in intersecting line configurations.",
+      weakness: "Ensure you only equate angles that are directly opposite to each other across an intersection point."
+    },
+    "Parallel Lines and a Transversal": {
+      strength: "Mastery of alternate interior, alternate exterior, and corresponding angle relationships.",
+      weakness: "Make sure the lines are explicitly stated to be parallel before assuming angle equivalence."
+    },
+    "Angles, Triangles, and Quadrilaterals": {
+      strength: "Excellent application of internal angle sums (180 degrees for triangles, 360 for quadrilaterals).",
+      weakness: "Use the general formula (n - 2) * 180 to find the sum of interior angles for any n-sided polygon."
     }
   };
 

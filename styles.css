@@ -492,7 +492,7 @@ header {
 }
 
 .graph-svg {
-  max-width: 320px;
+  max-width: 500px;
   width: 100%;
   height: auto;
 }
@@ -925,43 +925,70 @@ footer {
 
 /* Reference Formulas Sheet */
 #formula-widget {
-  width: 360px;
+  width: 560px;
 }
 
 .formula-scroll-container {
-  max-height: 380px;
+  max-height: 420px;
   overflow-y: auto;
   padding-right: 4px;
 }
 
-.formula-section {
-  margin-bottom: 20px;
+.formula-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
-.formula-section h4 {
-  font-size: 0.9rem;
-  color: var(--secondary-accent);
-  border-bottom: 1px solid var(--panel-border);
-  padding-bottom: 4px;
-  margin-bottom: 8px;
-}
-
-.formula-item {
+.formula-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
-  font-size: 0.85rem;
+  text-align: center;
+  justify-content: space-between;
+  min-height: 120px;
+}
+
+.ref-shape-svg {
+  width: 80px;
+  height: 65px;
   margin-bottom: 6px;
 }
 
-.formula-label {
-  color: var(--text-muted);
+.ref-shape-svg * {
+  stroke: var(--text-main);
 }
 
-.formula-math {
-  font-family: monospace;
-  font-weight: 600;
+.ref-shape-svg text {
+  fill: var(--text-main);
+  stroke: none;
+  font-family: var(--font-body);
+}
+
+.formula-card .formula-math {
+  font-size: 0.82rem;
+  margin-top: 2px;
   color: var(--text-main);
+  font-family: var(--font-body);
+}
+
+.formula-footer-text {
+  border-top: 1px solid var(--panel-border);
+  padding-top: 12px;
+  margin-top: 12px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  text-align: left;
+}
+
+.formula-footer-text p {
+  margin-bottom: 6px;
 }
 
 /* --- Question Grid Overlay Menu --- */

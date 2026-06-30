@@ -34,17 +34,15 @@
     <div class="header-right">
       <!-- Overall Timer & Question Timer -->
       <div class="timer-container" id="timer-box" style="display: none;">
-        <button class="timer-toggle-btn" id="timer-toggle" title="Toggle count-up / count-down">
-          <!-- SVG Clock Icon -->
+        <div class="timer-icon" style="display: flex; align-items: center; justify-content: center; color: var(--text-muted); margin-right: 8px;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <polyline points="12 6 12 12 16 14"></polyline>
           </svg>
-        </button>
+        </div>
         <div class="timer-display">
           <span id="overall-timer">00:00:00</span>
           <span class="question-timer-label" id="question-timer">Q: 00:00</span>
-          <span class="target-timer-label" id="timer-target" style="display: none; font-size: 0.65rem; color: var(--warning-color); font-family: var(--font-body); margin-top: 2px; font-weight: 500;">Target: --:-- --</span>
         </div>
       </div>
 
@@ -74,7 +72,7 @@
 
   <!-- --- PROGRESS BAR (Visible only during test) --- -->
   <div class="progress-header" id="test-progress-bar-container" style="display: none;">
-    <div class="progress-bar" id="test-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="40"></div>
+    <div class="progress-bar" id="test-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="50"></div>
   </div>
 
   <!-- ==================== SCREEN 1: Setup/Introduction ==================== -->
@@ -86,19 +84,11 @@
       <div class="setup-grid">
         <div class="setup-info-box">
           <h3>20 Reading & Writing Items</h3>
-          <p>Long academic passages focusing on Central Ideas, Textual Evidence, Quantitative Tables, and Inferences.</p>
+          <p>Writing and grammar conventions, including punctuation, agreement, modifier placement, and transitions.</p>
         </div>
         <div class="setup-info-box">
-          <h3>20 Mathematics Items</h3>
-          <p>Rigorous problem solving covering equations, fractions, absolute values, slopes, inequalities, and functions.</p>
-        </div>
-      </div>
-
-      <div class="setup-config">
-        <label for="timer-mode">Choose Timing Preference</label>
-        <div class="config-options" id="timer-mode">
-          <button class="config-btn active" id="mode-count-up" data-mode="up">Count Up (Track Pace)</button>
-          <button class="config-btn" id="mode-count-down" data-mode="down">Count Down (to next :50)</button>
+          <h3>30 Mathematics Items</h3>
+          <p>Data interpretation, linear/exponential growth, functions, and advanced geometry and trigonometry.</p>
         </div>
       </div>
 
@@ -118,7 +108,7 @@
       
       <!-- Right Split: Interactive Question & Options -->
       <section class="pane right-pane" id="question-pane" aria-label="Question Workspace">
-        <div class="skill-banner" id="current-skill-badge">Central Ideas and Details</div>
+        <div class="skill-banner" id="current-skill-badge">Verb Agreement (Number and Tense)</div>
         <div class="question-number" id="current-question-num">Question 1 of 40</div>
         
         <div class="question-text" id="question-prompt">
@@ -441,75 +431,157 @@
     </div>
     <div class="widget-body">
       <div class="formula-scroll-container">
-        
-        <div class="formula-section">
-          <h4>Geometry - Area</h4>
-          <div class="formula-item">
-            <span class="formula-label">Circle</span>
-            <span class="formula-math">$A = \pi r^2$</span>
+        <div class="formula-grid">
+          <!-- Circle -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <circle cx="40" cy="30" r="22" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <line x1="40" y1="30" x2="62" y2="30" stroke="currentColor" stroke-width="1.2"/>
+              <circle cx="40" cy="30" r="1.5" fill="currentColor"/>
+              <text x="51" y="25" font-size="8" text-anchor="middle">r</text>
+            </svg>
+            <div class="formula-math">$A = \pi r^2$</div>
+            <div class="formula-math">$C = 2\pi r$</div>
           </div>
-          <div class="formula-item">
-            <span class="formula-label">Rectangle</span>
-            <span class="formula-math">$A = l w$</span>
+
+          <!-- Rectangle -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <rect x="15" y="15" width="50" height="30" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <text x="40" y="10" font-size="8" text-anchor="middle">l</text>
+              <text x="70" y="33" font-size="8" text-anchor="start">w</text>
+            </svg>
+            <div class="formula-math">$A = lw$</div>
           </div>
-          <div class="formula-item">
-            <span class="formula-label">Triangle</span>
-            <span class="formula-math">$A = \frac{1}{2} b h$</span>
+
+          <!-- Triangle -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <polygon points="10,50 70,50 45,15" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <line x1="45" y1="15" x2="45" y2="50" stroke="currentColor" stroke-width="1" stroke-dasharray="2" opacity="0.7"/>
+              <line x1="45" y1="47" x2="48" y2="47" stroke="currentColor" stroke-width="0.8"/>
+              <line x1="48" y1="47" x2="48" y2="50" stroke="currentColor" stroke-width="0.8"/>
+              <text x="40" y="60" font-size="8" text-anchor="middle">b</text>
+              <text x="39" y="35" font-size="8" text-anchor="end">h</text>
+            </svg>
+            <div class="formula-math">$A = \frac{1}{2}bh$</div>
+          </div>
+
+          <!-- Right Triangle -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <polygon points="20,15 20,50 65,50" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="20" y="46" width="4" height="4" fill="none" stroke="currentColor" stroke-width="0.8"/>
+              <text x="42" y="60" font-size="8" text-anchor="middle">a</text>
+              <text x="13" y="35" font-size="8" text-anchor="end">b</text>
+              <text x="46" y="30" font-size="8" text-anchor="start">c</text>
+            </svg>
+            <div class="formula-math">$c^2 = a^2 + b^2$</div>
+          </div>
+
+          <!-- Special Right Triangle 30-60-90 -->
+          <div class="formula-card">
+            <svg viewBox="0 0 95 70" class="ref-shape-svg">
+              <polygon points="10,50 80,50 80,15" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="76" y="46" width="4" height="4" fill="none" stroke="currentColor" stroke-width="0.8"/>
+              <text x="40" y="47" font-size="7">30°</text>
+              <text x="70" y="27" font-size="7">60°</text>
+              <text x="45" y="60" font-size="8" text-anchor="middle">x\sqrt{3}</text>
+              <text x="86" y="36" font-size="8" text-anchor="start">x</text>
+              <text x="40" y="28" font-size="8" text-anchor="middle">2x</text>
+            </svg>
+            <div class="formula-label" style="font-size:0.75rem; font-weight:600; color:var(--text-muted);">30°-60°-90°</div>
+          </div>
+
+          <!-- Special Right Triangle 45-45-90 -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <polygon points="20,50 65,50 65,10" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="61" y="46" width="4" height="4" fill="none" stroke="currentColor" stroke-width="0.8"/>
+              <text x="32" y="47" font-size="7">45°</text>
+              <text x="54" y="22" font-size="7">45°</text>
+              <text x="42" y="60" font-size="8" text-anchor="middle">s</text>
+              <text x="71" y="33" font-size="8" text-anchor="start">s</text>
+              <text x="36" y="27" font-size="8" text-anchor="middle">s\sqrt{2}</text>
+            </svg>
+            <div class="formula-label" style="font-size:0.75rem; font-weight:600; color:var(--text-muted);">45°-45°-90°</div>
+          </div>
+
+          <!-- Rectangular Prism -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <rect x="10" y="25" width="45" height="25" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M 25 15 L 70 15 L 70 40 L 55 50 M 55 25 L 70 15 M 10 25 L 25 15 M 10 50 L 25 40" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M 25 40 L 25 15" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2" opacity="0.6"/>
+              <text x="32" y="62" font-size="8" text-anchor="middle">l</text>
+              <text x="67" y="49" font-size="8" text-anchor="middle">w</text>
+              <text x="75" y="28" font-size="8" text-anchor="start">h</text>
+            </svg>
+            <div class="formula-math">$V = lwh$</div>
+          </div>
+
+          <!-- Cylinder -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <ellipse cx="40" cy="15" rx="20" ry="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <ellipse cx="40" cy="50" rx="20" ry="6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2" opacity="0.6"/>
+              <path d="M 20 15 L 20 50 A 20 6 0 0 0 60 50 L 60 15" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <line x1="40" y1="15" x2="60" y2="15" stroke="currentColor" stroke-width="1"/>
+              <circle cx="40" cy="15" r="1" fill="currentColor"/>
+              <text x="50" y="10" font-size="8" text-anchor="middle">r</text>
+              <text x="68" y="35" font-size="8" text-anchor="start">h</text>
+            </svg>
+            <div class="formula-math">$V = \pi r^2 h$</div>
+          </div>
+
+          <!-- Sphere -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <circle cx="40" cy="35" r="22" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <ellipse cx="40" cy="35" rx="22" ry="7" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2" opacity="0.6"/>
+              <line x1="40" y1="35" x2="62" y2="35" stroke="currentColor" stroke-width="1"/>
+              <circle cx="40" cy="35" r="1.5" fill="currentColor"/>
+              <text x="51" y="30" font-size="8" text-anchor="middle">r</text>
+            </svg>
+            <div class="formula-math">$V = \frac{4}{3}\pi r^3$</div>
+          </div>
+
+          <!-- Cone -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <ellipse cx="40" cy="52" rx="20" ry="6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <line x1="20" y1="52" x2="40" y2="15" stroke="currentColor" stroke-width="1.2"/>
+              <line x1="60" y1="52" x2="40" y2="15" stroke="currentColor" stroke-width="1.2"/>
+              <line x1="40" y1="15" x2="40" y2="52" stroke="currentColor" stroke-width="1" stroke-dasharray="2" opacity="0.6"/>
+              <line x1="40" y1="52" x2="60" y2="52" stroke="currentColor" stroke-width="1"/>
+              <rect x="40" y="49" width="3" height="3" fill="none" stroke="currentColor" stroke-width="0.6"/>
+              <text x="50" y="62" font-size="8" text-anchor="middle">r</text>
+              <text x="35" y="35" font-size="8" text-anchor="end">h</text>
+            </svg>
+            <div class="formula-math">$V = \frac{1}{3}\pi r^2 h$</div>
+          </div>
+
+          <!-- Rectangular Pyramid -->
+          <div class="formula-card">
+            <svg viewBox="0 0 80 70" class="ref-shape-svg">
+              <polygon points="15,48 50,54 75,44 45,15" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <line x1="15" y1="48" x2="75" y2="44" stroke="currentColor" stroke-width="0.8" stroke-dasharray="2" opacity="0.6"/>
+              <line x1="45" y1="15" x2="50" y2="54" stroke="currentColor" stroke-width="1.2"/>
+              <line x1="45" y1="15" x2="45" y2="47" stroke="currentColor" stroke-width="1" stroke-dasharray="2" opacity="0.6"/>
+              <line x1="45" y1="47" x2="50" y2="54" stroke="currentColor" stroke-width="0.8"/>
+              <text x="32" y="58" font-size="8" text-anchor="middle">l</text>
+              <text x="64" y="53" font-size="8" text-anchor="start">w</text>
+              <text x="39" y="32" font-size="8" text-anchor="end">h</text>
+            </svg>
+            <div class="formula-math">$V = \frac{1}{3}lwh$</div>
           </div>
         </div>
 
-        <div class="formula-section">
-          <h4>Geometry - Circumference & Volume</h4>
-          <div class="formula-item">
-            <span class="formula-label">Circle Circumference</span>
-            <span class="formula-math">$C = 2 \pi r$</span>
-          </div>
-          <div class="formula-item">
-            <span class="formula-label">Rectangular Prism Volume</span>
-            <span class="formula-math">$V = l w h$</span>
-          </div>
-          <div class="formula-item">
-            <span class="formula-label">Cylinder Volume</span>
-            <span class="formula-math">$V = \pi r^2 h$</span>
-          </div>
-          <div class="formula-item">
-            <span class="formula-label">Sphere Volume</span>
-            <span class="formula-math">$V = \frac{4}{3} \pi r^3$</span>
-          </div>
-          <div class="formula-item">
-            <span class="formula-label">Cone Volume</span>
-            <span class="formula-math">$V = \frac{1}{3} \pi r^2 h$</span>
-          </div>
+        <div class="formula-footer-text">
+          <p>The number of degrees of an arc in a circle is 360.</p>
+          <p>The number of radians of an arc in a circle is $2\pi$.</p>
+          <p>The sum of the measures in degrees of the angles of a triangle is 180.</p>
         </div>
-
-        <div class="formula-section">
-          <h4>Special Right Triangles</h4>
-          <div class="formula-item">
-            <span class="formula-label">30°-60°-90° ratios</span>
-            <span class="formula-math">$x : x\sqrt{3} : 2x$</span>
-          </div>
-          <div class="formula-item">
-            <span class="formula-label">45°-45°-90° ratios</span>
-            <span class="formula-math">$x : x : x\sqrt{2}$</span>
-          </div>
-        </div>
-
-        <div class="formula-section">
-          <h4>Algebra - Linear & Quadratic</h4>
-          <div class="formula-item">
-            <span class="formula-label">Slope between points</span>
-            <span class="formula-math">$m = \frac{y_2 - y_1}{x_2 - x_1}$</span>
-          </div>
-          <div class="formula-item">
-            <span class="formula-label">Slope-Intercept form</span>
-            <span class="formula-math">$y = m x + b$</span>
-          </div>
-          <div class="formula-item">
-            <span class="formula-label">Quadratic Formula</span>
-            <span class="formula-math">$x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$</span>
-          </div>
-        </div>
-
       </div>
     </div>
   </div>
